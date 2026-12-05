@@ -50,7 +50,13 @@ namespace PackDoTio
                 typeof(TargetHealthBarModule.Patch), "Postfix");
             PatcherTentar(h, Log, "JadeCharacterPanels.InitializeAttributeActions",
                 typeof(JadeCharacterPanels), "InitializeAttributeActions",
-                typeof(AttributePlusTenModule.Patch), "Postfix");
+                typeof(AttributePlusTenModule.PatchInit), "Postfix");
+            PatcherTentar(h, Log, "JadeCharacterPanels.RefreshAttributeButtons",
+                typeof(JadeCharacterPanels), "RefreshAttributeButtons",
+                typeof(AttributePlusTenModule.PatchRefresh), "Postfix");
+            PatcherTentar(h, Log, "JadeCharacterPanels.Tick",
+                typeof(JadeCharacterPanels), "Tick",
+                typeof(AttributePlusTenModule.PatchTick), "Postfix");
             PatcherTentar(h, Log, "JadeInventoryPanel.Draw",
                 typeof(JadeInventoryPanel), "Draw",
                 typeof(InventoryOrganizerModule.Patch), "Postfix");

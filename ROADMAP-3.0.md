@@ -20,13 +20,13 @@
   - colisão da câmera com o cenário.
 - Cuidados: performance, não quebrar o minimapa, não afetar combate.
 
-## 2. Botão +10 pontos de status
+## 2. Botão +10 / -10 pontos de status — ✅ CONCLUÍDO E APROVADO
 
 - Quando o jogador reseta os atributos, distribuir ponto a ponto é lento.
-- Adicionar um botão que soma **10 pontos por clique** (e, se fizer sentido, um "x10" = 100).
-- Já existe o `AttributePlusTenModule` (`JadeCharacterPanels.InitializeAttributeActions`);
-  verificar se ele já faz +10 e melhorar a UX (botão visível, repetição ao segurar, confirmação).
-- Áreas: `JadeCharacterPanels.InitializeAttributeActions`, botões de atributo, limites de pontos.
+- Adicionados botões **+10** e **-10** em cada atributo, abaixo do botão de -1.
+- Somam/removem 10 por clique e têm **hold** (segurar repete a cada 0,05s).
+- Só aparecem quando há pontos para distribuir (+10) ou pontos no rascunho (-10).
+- Implementação em `src/AttributePlusTenModule.cs`; detalhes em `ANOTACOES-ATRIBUTOS.md`.
 
 ## 3. "Mandar mensagem privada" no menu do botão direito
 
@@ -54,7 +54,7 @@
 
 ## Ordem sugerida
 
-1. Botão +10 (rápido, já tem base).
+1. ✅ Botão +10 / -10 (concluído e aprovado).
 2. Mensagem privada no menu do botão direito (médio, reusa `BeginWhisper`).
 3. Aviso de atualização (médio).
 4. Modo 3D + câmera (grande, REA e muitos testes).
