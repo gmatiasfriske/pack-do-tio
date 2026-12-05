@@ -1,0 +1,31 @@
+{
+  "minimap_zoom": {
+    "enabled": true,
+    "min": 15,
+    "max": 100,
+    "step": 5,
+    "default": 45
+  },
+  "attribute_plus_ten": {
+    "enabled": true,
+    "amount": 10
+  },
+  "target_health_bar": {
+    "enabled": true,
+    "x": 0.5,
+    "y": 0.75,
+    "show_when_no_target": true
+  },
+  "inventory_organizer": {
+    "enabled": true,
+    "group_equal": true,
+    "compact": true
+  },
+  "coords": {
+    "origin_x": 12304,
+    "origin_z": 8259,
+    "rotation_degrees": 45,
+    "invert_x": false,
+    "invert_y": true
+  }
+}
