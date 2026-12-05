@@ -18,7 +18,7 @@ Compativel com a versao **v0.53** do jogo.
 - Caixinha de contatos no privado, abaixo do chat: scroll do mouse troca o destinatario (amarelo), 5 nomes por coluna e quem fica offline aparece em cinza escuro.
 
 ## Instalar (facil)
-Baixe o **Instalar Pack do Tio.exe** na aba **Releases** (aqui na direita / na pagina de releases).
+Baixe o **Pack_do_Tio_2.0-(Game-0.53).exe** na aba **Releases** (aqui na direita / na pagina de releases).
 De dois cliques, escolha a pasta do jogo (ou AUTO), clique INSTALL e pronto.
 
 > Na 1a vez o jogo mostra um console preto com o carregamento - e normal.
