@@ -1,6 +1,6 @@
 # Atributos +10 / -10 — implementado e aprovado
 
-> Versão do jogo: **v0.53** · Estado: **testado e aprovado pelo usuário**.
+> Versão do jogo: **v0.53 / v0.54** · Estado: **testado e aprovado pelo usuário**.
 
 ## Arquivo
 

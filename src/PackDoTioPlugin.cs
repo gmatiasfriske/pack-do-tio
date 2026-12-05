@@ -57,6 +57,12 @@ namespace PackDoTio
             PatcherTentar(h, Log, "JadeCharacterPanels.Tick",
                 typeof(JadeCharacterPanels), "Tick",
                 typeof(AttributePlusTenModule.PatchTick), "Postfix");
+            PatcherTentar(h, Log, "JadePlayerContextMenu.RefreshLabels",
+                typeof(JadePlayerContextMenu), "RefreshLabels",
+                typeof(ContextMenuModule.PatchRefresh), "Postfix");
+            PatcherTentarPrefix(h, Log, "JadePlayerContextMenu.HandleInput",
+                typeof(JadePlayerContextMenu), "HandleInput",
+                typeof(ContextMenuModule.PatchInput), "Prefix");
             PatcherTentar(h, Log, "JadeInventoryPanel.Draw",
                 typeof(JadeInventoryPanel), "Draw",
                 typeof(InventoryOrganizerModule.Patch), "Postfix");

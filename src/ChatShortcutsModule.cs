@@ -35,6 +35,29 @@ namespace PackDoTio
 
         public static int CanalPersistente { get { return ultimoCanal; } }
 
+        private static int offCanal = -1;
+
+        public static int LerCanal(JadeClientUI inst)
+        {
+            try
+            {
+                if (offCanal < 0) offCanal = Native.Offset(typeof(JadeClientUI), "chatChannel");
+                if (offCanal < 0) return -1;
+                return Native.ReadInt(inst.Pointer, offCanal);
+            }
+            catch { return -1; }
+        }
+
+        public static void DefinirCanal(JadeClientUI inst, int canal)
+        {
+            try
+            {
+                if (offCanal < 0) offCanal = Native.Offset(typeof(JadeClientUI), "chatChannel");
+                if (offCanal >= 0) Native.WriteInt(inst.Pointer, offCanal, canal);
+            }
+            catch { }
+        }
+
         // chamado pelo seletor de contatos quando o usuario troca de destinatario
         public static void DefinirDestinatario(string nome)
         {
@@ -256,25 +279,25 @@ namespace PackDoTio
 
                     if (forcarPrivado)
                     {
-                        Native.WriteInt(__instance.Pointer, 0x3b0, canalPrivado);
+                        DefinirCanal(__instance, canalPrivado);
                         ultimoCanal = canalPrivado;
                         Dbg("comando nativo -> privado (" + canalPrivado + ")");
                     }
                     else if (forcarGlobal)
                     {
-                        Native.WriteInt(__instance.Pointer, 0x3b0, canalGlobal);
+                        DefinirCanal(__instance, canalGlobal);
                         ultimoCanal = canalGlobal;
                         Dbg("sem simbolo -> global (" + canalGlobal + ")");
                     }
                     else if (descobrirCanal)
                     {
-                        canalGlobal = Native.ReadInt(__instance.Pointer, 0x3b0);
+                        canalGlobal = LerCanal(__instance);
                         ultimoCanal = canalGlobal;
                         Dbg("canal global detectado = " + canalGlobal);
                     }
                     else if (manter != null)
                     {
-                        ultimoCanal = Native.ReadInt(__instance.Pointer, 0x3b0);
+                        ultimoCanal = LerCanal(__instance);
                         Dbg("canal lembrado = " + ultimoCanal + " simbolo='" + manter + "'");
                     }
 
@@ -285,7 +308,7 @@ namespace PackDoTio
                         if (input != null)
                         {
                             string txt = input.text ?? "";
-                            int canalAtual = Native.ReadInt(__instance.Pointer, 0x3b0);
+                            int canalAtual = LerCanal(__instance);
                             string simboloEsperado = canalAtual == canalGrupo ? "@ "
                                 : canalAtual == canalPrivado && ultimoSimbolo != null ? "! " : "";
                             if (!string.IsNullOrEmpty(simboloEsperado) &&
@@ -324,18 +347,18 @@ namespace PackDoTio
                     {
                         if (t.StartsWith("@ ", StringComparison.Ordinal))
                         {
-                            Native.WriteInt(__instance.Pointer, 0x3b0, canalGrupo);
+                            DefinirCanal(__instance, canalGrupo);
                             ultimoCanal = canalGrupo;
                         }
                         else if (t.StartsWith("! ", StringComparison.Ordinal))
                         {
-                            Native.WriteInt(__instance.Pointer, 0x3b0, canalPrivado);
+                            DefinirCanal(__instance, canalPrivado);
                             ultimoCanal = canalPrivado;
                             WhisperContactsModule.RegistrarEnvio(ExtrairNome(t));
                         }
                         else
                         {
-                            Native.WriteInt(__instance.Pointer, 0x3b0, canalGlobal);
+                            DefinirCanal(__instance, canalGlobal);
                             ultimoCanal = canalGlobal;
                         }
                         ultimoSimbolo = PrefixoVisivel(t);
@@ -344,14 +367,14 @@ namespace PackDoTio
                     }
                     else if (EhComandoNativo(t))
                     {
-                        Native.WriteInt(__instance.Pointer, 0x3b0, canalPrivado);
+                        DefinirCanal(__instance, canalPrivado);
                         ultimoCanal = canalPrivado;
                         WhisperContactsModule.RegistrarEnvio(ExtrairNome(t));
                         Dbg("envio nativo -> privado (" + canalPrivado + ")");
                     }
                     else
                     {
-                        Native.WriteInt(__instance.Pointer, 0x3b0, canalGlobal);
+                        DefinirCanal(__instance, canalGlobal);
                         ultimoCanal = canalGlobal;
                         ultimoSimbolo = null;
                         Dbg("envio sem simbolo -> global (" + canalGlobal + ")");
@@ -368,7 +391,7 @@ namespace PackDoTio
             {
                 try
                 {
-                    int canalAtual = Native.ReadInt(__instance.Pointer, 0x3b0);
+                    int canalAtual = LerCanal(__instance);
                     if (canalAtual >= 0)
                     {
                         ultimoCanal = canalAtual;
@@ -391,7 +414,7 @@ namespace PackDoTio
                 {
                     if (string.IsNullOrWhiteSpace(__0)) return;
                     DefinirDestinatario(__0);
-                    Native.WriteInt(__instance.Pointer, 0x3b0, canalPrivado);
+                    DefinirCanal(__instance, canalPrivado);
                     WhisperContactsModule.RegistrarEnvio(__0);
 
                     var input = ObterInput(__instance);

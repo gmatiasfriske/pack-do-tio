@@ -231,7 +231,7 @@ namespace PackDoTio
                     try
                     {
                         if (ChatShortcutsModule.CanalPersistente >= 0)
-                            Native.WriteInt(__instance.Pointer, 0x3b0, ChatShortcutsModule.CanalPersistente);
+                            ChatShortcutsModule.DefinirCanal(__instance, ChatShortcutsModule.CanalPersistente);
                     }
                     catch { }
                 }
@@ -252,7 +252,7 @@ namespace PackDoTio
                         if (input == null) return;
 
                         string txt = input.text ?? "";
-                        int canal = Native.ReadInt(__instance.Pointer, 0x3b0);
+                        int canal = ChatShortcutsModule.LerCanal(__instance);
                         string novo = ChatShortcutsModule.PrepararTextoAoAbrir(txt, canal);
 
                         if (!input.isFocused) input.ActivateInputField();

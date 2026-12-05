@@ -121,7 +121,7 @@ namespace PackDoTio
         }
 
         // ==================== ESTADO GLOBAL ====================
-        private static int offVisible = -1, offView = -1;
+        private static int offVisible = -1, offView = -1, offMapCamera = -1, offAvailable = -1;
         private static bool init = false;
         private static int frames = 0;
         private static int mapaTentado = 0;
@@ -153,7 +153,10 @@ namespace PackDoTio
                     {
                         offVisible = Native.Offset(typeof(JadeMapPanel), "visibleHalfSize");
                         offView = Native.Offset(typeof(JadeMapPanel), "view");
-                        Dbg("offsets: visible=" + offVisible + " view=" + offView);
+                        offMapCamera = Native.Offset(typeof(JadeMapPanel), "mapCamera");
+                        offAvailable = Native.Offset(typeof(JadeMapPanel), "available");
+                        Dbg("offsets: visible=" + offVisible + " view=" + offView +
+                            " mapCamera=" + offMapCamera + " available=" + offAvailable);
 
                         try
                         {
@@ -333,11 +336,11 @@ namespace PackDoTio
 
                     if (!init) return;
 
-                    // Abrir mapa automaticamente: so quando disponivel (campo 0x88 != 0)
+                    // Abrir mapa automaticamente: so quando disponivel (campo available != 0)
                     // e tenta ate abrir (IsOpen = panel ativo).
-                    if (!__instance.IsOpen && mapaTentado < 60 && frames % 30 == 0)
+                    if (!__instance.IsOpen && mapaTentado < 60 && frames % 30 == 0 && offAvailable >= 0)
                     {
-                        int disponivel = Native.ReadInt(__instance.Pointer + 0x88, 0);
+                        int disponivel = Native.ReadInt(__instance.Pointer, offAvailable);
                         if (disponivel != 0)
                         {
                             mapaTentado++;
@@ -352,9 +355,9 @@ namespace PackDoTio
                             Native.WriteFloat(__instance.Pointer + offVisible, 0, currentZoom);
                         try
                         {
-                            if (offView >= 0)
+                            if (offView >= 0 && offMapCamera >= 0)
                             {
-                                IntPtr camPtr = Native.ReadRef(__instance.Pointer, 0x30);
+                                IntPtr camPtr = Native.ReadRef(__instance.Pointer, offMapCamera);
                                 if (camPtr != IntPtr.Zero)
                                 {
                                     var ob = Il2CppInterop.Runtime.Runtime.Il2CppObjectPool
@@ -619,9 +622,9 @@ namespace PackDoTio
                     // Reafirmar tambem no tamanho da camera do mapa (evita piscada em zoom alto)
                     try
                     {
-                        if (currentZoom >= 0 && offView >= 0)
+                        if (currentZoom >= 0 && offView >= 0 && offMapCamera >= 0)
                         {
-                            IntPtr camPtr = Native.ReadRef(__instance.Pointer, 0x30);
+                            IntPtr camPtr = Native.ReadRef(__instance.Pointer, offMapCamera);
                             if (camPtr != IntPtr.Zero)
                             {
                                 var ob = Il2CppInterop.Runtime.Runtime.Il2CppObjectPool

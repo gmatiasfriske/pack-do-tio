@@ -442,7 +442,7 @@ namespace PackDoTio
                 if (listaGo == null) Criar();
                 if (listaGo == null) return;
 
-                int canal = Native.ReadInt(inst.Pointer, 0x3b0);
+                int canal = ChatShortcutsModule.LerCanal(inst);
                 bool mostrar = chatAberto && canal == 2 && contatos.Count > 0;
                 if (listaGo.activeSelf != mostrar) listaGo.SetActive(mostrar);
                 if (!mostrar) return;
@@ -476,6 +476,8 @@ namespace PackDoTio
             chatAberto = aberto;
             if (!aberto && listaGo != null) listaGo.SetActive(false);
         }
+
+        public static JadeClientUI ObterUI() { return ui; }
 
         // chamado quando o usuario digita "! Nome ..." (nao adiciona ainda)
         public static void Destinatario(string nome)

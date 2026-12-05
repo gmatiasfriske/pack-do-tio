@@ -28,21 +28,14 @@
 - Só aparecem quando há pontos para distribuir (+10) ou pontos no rascunho (-10).
 - Implementação em `src/AttributePlusTenModule.cs`; detalhes em `ANOTACOES-ATRIBUTOS.md`.
 
-## 3. "Mandar mensagem privada" no menu do botão direito
+## 3. "Mandar mensagem privada" no menu do botão direito — ✅ CONCLUÍDO E APROVADO
 
-- Hoje o menu do botão direito em um jogador (`JadePlayerContextMenu`) tem ações como
-  Inspecionar, Convidar para party, Adicionar amigo, mas **não** tem "Mandar mensagem privada".
-- Objetivo: adicionar essa opção no menu.
-- Como implementar:
-  - `JadePlayerContextMenu` (métodos `RefreshLabels`, `ShowChatNameActions`,
-    `ShowFriendActions`, `ShowPartyMemberActions`, campos `actions`, `labels`, `names`,
-    `chatPlayerName`, `playerName`, `target`).
-  - Descobrir o nome do alvo (`chatPlayerName` para nomes do chat; `playerName`/`target`
-    para jogadores no mundo).
-  - Ao clicar, chamar `JadeClientUI.BeginWhisper(nome)`.
-  - O patch de `BeginWhisper` que já existe no 2.0 registra o contato, força o canal
-    privado e abre o chat com `! Nome `.
-- Testar em: jogador no mundo, nome no chat, membro da party e amigo.
+- Opção **"Mensagem privada"** adicionada como 6ª linha do `JadePlayerContextMenu`,
+  abaixo de "Duel", com uma **bolinha amarela** no canto superior direito.
+- Ao clicar, chama `JadeClientUI.BeginWhisper(nome)`: abre o chat com `! Nome `,
+  força o canal privado e registra o contato.
+- Funciona para jogador no mundo, nome no chat, amigo e membro da party.
+- Implementação em `src/ContextMenuModule.cs`; detalhes em `ANOTACOES-MENU.md`.
 
 ## 4. Aviso de atualização (avaliar)
 
@@ -55,6 +48,9 @@
 ## Ordem sugerida
 
 1. ✅ Botão +10 / -10 (concluído e aprovado).
-2. Mensagem privada no menu do botão direito (médio, reusa `BeginWhisper`).
-3. Aviso de atualização (médio).
+2. ✅ Mensagem privada no menu do botão direito (concluído e aprovado).
+3. Aviso de atualização (médio) — **próxima fase**.
 4. Modo 3D + câmera (grande, REA e muitos testes).
+
+> Compatibilidade atual: **Project Jade MMO v0.54** (funciona também na v0.53).
+> REA da v0.54 confirmou `visibleHalfSize=0x38` e `mapCamera=0x30`.

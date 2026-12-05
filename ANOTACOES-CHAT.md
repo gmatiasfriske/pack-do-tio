@@ -1,6 +1,6 @@
 # Pack do Tio — Chat (documentação técnica)
 
-> Versão do jogo: **Project Jade MMO v0.53**
+> Versão do jogo: **Project Jade MMO v0.53 / v0.54**
 > Estado: **APROVADO pelo usuário** (cursor, privado, grupo, global e caixinha de contatos).
 > NÃO commitar/alterar o que funciona sem re-testar.
 
@@ -20,7 +20,7 @@ Todos os patches são individuais (nunca `PatchAll()`), cada um com seu próprio
 
 ---
 
-## 2. Canais do chat (v0.53)
+## 2. Canais do chat (v0.53 / v0.54)
 
 Campo `JadeClientUI.chatChannel` no offset **0x3b0** (int).
 

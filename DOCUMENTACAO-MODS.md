@@ -253,3 +253,44 @@ Arquivo: `src/MinimapZoomModule.cs` (`AjustarConsole` + `EsconderConsole`).
 - Quando o mundo carrega (`JadeMapPanel.Awake`), o mod **esconde o console** via Win32 (`GetConsoleWindow` + `ShowWindow(SW_HIDE)`) e grava `Enabled = false` no `BepInEx.cfg`.
 - Nos boots seguintes o console nao abre. Se o instalador copiar `Enabled = true` por cima numa atualizacao, o mod forca `false` e esconde o console imediatamente no `Load` (fallback).
 - O jogo nao e fechado; so a janela do console e escondida. O log continua em `BepInEx\LogOutput.log`.
+
+---
+
+## COMPATIBILIDADE v0.54 — VERIFICADO
+
+- REA rodada na v0.54 (`GameAssembly.dll` SHA `5b3bc1e8...`).
+- `JadeMapPanel.visibleHalfSize` = **0x38** (inalterado) e `mapCamera` = **0x30** (inalterado).
+- `cameraHeight` = 0x3c, `owner` = 0x70, `nextRender` = 0x7c (inalterados).
+- O mod agora resolve **todos** os campos por `Native.Offset` em runtime
+  (inclusive `chatChannel`, `mapCamera` e `available`), sem offset fixo.
+- BepInEx regenerou o interop da v0.54; o mod foi recompilado contra ele.
+- Chat, minimapa, atributos e menu do botão direito testados na v0.54.
+
+---
+
+## ATRIBUTOS +10 / -10 — IMPLEMENTADO
+
+Arquivo: `src/AttributePlusTenModule.cs`.
+
+- Clona os botões nativos +1/-1 e cria **+10** e **-10** abaixo do botão de menos.
+- Só aparecem quando `CanEditAttributes` e há pontos (`+10`) ou ponto no rascunho (`-10`).
+- Clique soma/remove 10; **segurar** repete a cada 0,05s (detectado no `Tick` do painel).
+- Chama `StageAttributePoint`/`UndoAttributePoint` e `RefreshAttributeButtons`.
+- Não confirma nada no servidor (só no Confirmar nativo).
+- Detalhes em `ANOTACOES-ATRIBUTOS.md`.
+
+---
+
+## MENU DO BOTÃO DIREITO — "MENSAGEM PRIVADA" — IMPLEMENTADO
+
+Arquivo: `src/ContextMenuModule.cs`.
+
+- Adiciona uma 6ª linha **"Mensagem privada"** no `JadePlayerContextMenu`,
+  abaixo de "Duel", com bolinha amarela no canto superior direito (marca do mod).
+- Clona a última ação nativa, força `interactable`/CanvasGroup/cor normal,
+  posiciona abaixo e expande o painel (`normalHeight + rowHeight`).
+- Ao clicar: `JadeClientUI.BeginWhisper(nome)` + `menu.Close()`.
+- O `BeginWhisper` (já patchado) abre o chat com `! Nome ` e registra o contato.
+- `HandleInput` prefix deixa o clique passar para a linha do mod.
+- Funciona em jogador no mundo, nome no chat, amigo e party.
+- Detalhes em `ANOTACOES-MENU.md`.

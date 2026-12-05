@@ -4,7 +4,7 @@
 Mod de acessibilidade / qualidade de vida para Project Jade MMO.
 Nao altera o servidor, nao da vantagem no combate. Feito com carinho.
 
-Compativel com a versao **v0.53** do jogo.
+Compativel com as versoes **v0.53 e v0.54** do jogo.
 
 ## O que faz
 - Zoom no minimapa (scroll do mouse), com % do nivel.

@@ -16,6 +16,7 @@
     <Compile Include="ChatModule.cs" />
     <Compile Include="ChatShortcutsModule.cs" />
     <Compile Include="WhisperContactsModule.cs" />
+    <Compile Include="ContextMenuModule.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="BepInEx.Core"><HintPath>G:\JADE\dev\BepInEx\core\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
