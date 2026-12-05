@@ -241,3 +241,15 @@ Registro no `PackDoTioPlugin.cs` com `PatcherTentar*` (individual, com `try/catc
 8. ✅ Caixinha de contatos com scroll e validação.
 
 > PENDENTE (nao pedido mais, mas anotado): aumentar a quantidade de mensagens visiveis (tamanho do chatLog / HistoryCapacity do PlayerChat). Usuario said que ficou bom com o atual.
+
+---
+
+## CONSOLE DO BEPINEX (primeira execucao) - IMPLEMENTADO
+
+Arquivo: `src/MinimapZoomModule.cs` (`AjustarConsole` + `EsconderConsole`).
+
+- O `BepInEx.cfg` do payload vem com `[Logging.Console] Enabled = true` para a **primeira** execucao mostrar o progresso do Il2CppInterop.
+- No primeiro boot, o mod cria o marcador `BepInEx\config\packdo-tio-init.txt` e deixa o console visivel.
+- Quando o mundo carrega (`JadeMapPanel.Awake`), o mod **esconde o console** via Win32 (`GetConsoleWindow` + `ShowWindow(SW_HIDE)`) e grava `Enabled = false` no `BepInEx.cfg`.
+- Nos boots seguintes o console nao abre. Se o instalador copiar `Enabled = true` por cima numa atualizacao, o mod forca `false` e esconde o console imediatamente no `Load` (fallback).
+- O jogo nao e fechado; so a janela do console e escondida. O log continua em `BepInEx\LogOutput.log`.

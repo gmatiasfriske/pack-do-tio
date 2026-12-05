@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using BepInEx.Logging;
 using HarmonyLib;
 using TMPro;
@@ -50,15 +51,34 @@ namespace PackDoTio
         {
             log = logger;
             Dbg("MODULO CARREGADO");
+            if (!consoleInitFeito) { consoleInitFeito = true; AjustarConsole(false); }
         }
 
         // Na 1a execucao o console fica ligado (mostra o progresso do interop).
-        // Depois, desliga o console para os proximos boots (fica limpo).
-        private static bool consoleAjustado = false;
-        internal static void AjustarConsolePrimeiraVez()
+        // Quando o mundo carrega, esconde o console DESTA sessao e desliga para os
+        // proximos boots. Nos boots seguintes, esconde imediatamente.
+        private static bool consoleInitFeito = false;
+        private static bool consoleAwakeFeito = false;
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetConsoleWindow();
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        private const int SW_HIDE = 0;
+
+        private static void EsconderConsole()
         {
-            if (consoleAjustado) return;
-            consoleAjustado = true;
+            try
+            {
+                IntPtr h = GetConsoleWindow();
+                if (h != IntPtr.Zero) ShowWindow(h, SW_HIDE);
+                Dbg("Console escondido");
+            }
+            catch (Exception e) { Dbg("ERRO esconder console: " + e.Message); }
+        }
+
+        internal static void AjustarConsole(bool esconderAgora)
+        {
             try
             {
                 // Application.dataPath = <jogo>/Project Jade MMO_Data
@@ -66,24 +86,36 @@ namespace PackDoTio
                 string jogo = Directory.GetParent(dataPath).FullName;
                 string cfg = Path.Combine(jogo, "BepInEx", "config", "BepInEx.cfg");
                 string marker = Path.Combine(jogo, "BepInEx", "config", "packdo-tio-init.txt");
-                if (!File.Exists(marker))
+                bool primeira = !File.Exists(marker);
+
+                if (primeira)
                 {
-                    // primeira vez: cria marcador e desliga o console para o proximo boot
+                    // primeira vez: cria marcador
                     File.WriteAllText(marker, "ok");
-                    if (File.Exists(cfg))
-                    {
-                        var linhas = File.ReadAllLines(cfg);
-                        bool sec = false;
-                        for (int i = 0; i < linhas.Length; i++)
-                        {
-                            if (linhas[i].StartsWith("[")) sec = linhas[i].Trim() == "[Logging.Console]";
-                            else if (sec && linhas[i].Trim().StartsWith("Enabled"))
-                                linhas[i] = "Enabled = false";
-                        }
-                        File.WriteAllLines(cfg, linhas);
-                    }
-                    Dbg("Console desligado para proximos boots (1a vez concluida)");
+                    Dbg("Primeira execucao: console sera escondido apos o mapa carregar");
                 }
+
+                // SEMPRE garante o cfg com o console desligado (o instalador pode
+                // copiar Enabled=true por cima numa atualizacao).
+                if (File.Exists(cfg))
+                {
+                    var linhas = File.ReadAllLines(cfg);
+                    bool sec = false;
+                    bool mudou = false;
+                    for (int i = 0; i < linhas.Length; i++)
+                    {
+                        if (linhas[i].StartsWith("[")) sec = linhas[i].Trim() == "[Logging.Console]";
+                        else if (sec && linhas[i].Trim().StartsWith("Enabled"))
+                        {
+                            if (linhas[i].Trim() != "Enabled = false") { linhas[i] = "Enabled = false"; mudou = true; }
+                        }
+                    }
+                    if (mudou) File.WriteAllLines(cfg, linhas);
+                }
+
+                // primeira vez: so esconde quando o mundo carregar.
+                // proximos boots: esconde imediatamente.
+                if (!primeira || esconderAgora) EsconderConsole();
             }
             catch (Exception e) { Dbg("ERRO ajustar console: " + e.Message); }
         }
@@ -116,7 +148,7 @@ namespace PackDoTio
                 try
                 {
                     Dbg("JadeMapPanel.Awake executado");
-                    AjustarConsolePrimeiraVez();
+                    if (!consoleAwakeFeito) { consoleAwakeFeito = true; AjustarConsole(true); }
                     if (!init)
                     {
                         offVisible = Native.Offset(typeof(JadeMapPanel), "visibleHalfSize");
