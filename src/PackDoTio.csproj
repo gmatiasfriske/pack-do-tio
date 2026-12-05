@@ -13,6 +13,9 @@
     <Compile Include="AttributePlusTenModule.cs" />
     <Compile Include="TargetHealthBarModule.cs" />
     <Compile Include="InventoryOrganizerModule.cs" />
+    <Compile Include="ChatModule.cs" />
+    <Compile Include="ChatShortcutsModule.cs" />
+    <Compile Include="WhisperContactsModule.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="BepInEx.Core"><HintPath>G:\JADE\dev\BepInEx\core\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>

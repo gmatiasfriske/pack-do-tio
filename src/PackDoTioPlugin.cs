@@ -20,6 +20,7 @@ namespace PackDoTio
             AttributePlusTenModule.Init(Log);
             TargetHealthBarModule.Init(Log);
             InventoryOrganizerModule.Init(Log);
+            ChatModule.Init(Log);
 
             var h = new Harmony("com.tio.pack");
 
@@ -29,6 +30,20 @@ namespace PackDoTio
                 typeof(MinimapZoomModule.MapUpdatePatch), "Postfix");
             PatcherTentar(h, Log, "JadeMapPanel.AfterRender", typeof(JadeMapPanel), "AfterRender",
                 typeof(MinimapZoomModule.AfterRenderPatch), "Postfix");
+            PatcherTentar(h, Log, "JadeClientUI.LateUpdate", typeof(JadeClientUI), "LateUpdate",
+                typeof(ChatModule.Patch), "Postfix");
+            PatcherTentarAmbos(h, Log, "JadeClientUI.OpenChat", typeof(JadeClientUI), "OpenChat",
+                typeof(ChatModule.Patch.CursorPatch), "Prefix", "Postfix");
+            PatcherTentarAmbos(h, Log, "JadeClientUI.EditChat", typeof(JadeClientUI), "EditChat",
+                typeof(ChatShortcutsModule.PatchEdit), "Prefix", "Postfix");
+            PatcherTentarPrefix(h, Log, "JadeClientUI.SendChat", typeof(JadeClientUI), "SendChat",
+                typeof(ChatShortcutsModule.PatchSend), "Prefix");
+            PatcherTentarPrefix(h, Log, "JadeClientUI.CloseChat", typeof(JadeClientUI), "CloseChat",
+                typeof(ChatShortcutsModule.PatchCloseChat), "Prefix");
+            PatcherTentar(h, Log, "JadeClientUI.BeginWhisper", typeof(JadeClientUI), "BeginWhisper",
+                typeof(ChatShortcutsModule.PatchBeginWhisper), "Postfix");
+            PatcherTentar(h, Log, "PlayerChat.AddSystemLog", typeof(PlayerChat), "AddSystemLog",
+                typeof(ChatShortcutsModule.PatchSystemLog), "Postfix");
             PatcherTentar(h, Log, "JadeMapPanel.Awake", typeof(JadeMapPanel), "Awake",
                 typeof(MinimapZoomModule.PlayerStartPatch), "Postfix");
             PatcherTentar(h, Log, "SimpleMove.Start", typeof(SimpleMove), "Start",
@@ -41,6 +56,59 @@ namespace PackDoTio
                 typeof(InventoryOrganizerModule.Patch), "Postfix");
 
             Log.LogInfo("PatchLoad concluido.");
+        }
+
+        private static void PatcherTentarAmbos(Harmony h, ManualLogSource log, string nome,
+            Type tipoAlvo, string metodoNome, Type tipoPatch, string prefixNome, string postfixNome)
+        {
+            try
+            {
+                var mi = AccessTools.Method(tipoAlvo, metodoNome);
+                if (mi == null)
+                {
+                    log.LogError("[PATCH FALHOU] " + nome + " - metodo nao encontrado");
+                    return;
+                }
+                var pre = AccessTools.Method(tipoPatch, prefixNome);
+                var pos = AccessTools.Method(tipoPatch, postfixNome);
+                if (pre == null || pos == null)
+                {
+                    log.LogError("[PATCH FALHOU] " + nome + " - prefix/postfix nao encontrado");
+                    return;
+                }
+                h.Patch(mi, prefix: new HarmonyMethod(pre), postfix: new HarmonyMethod(pos));
+                log.LogInfo("[PATCH OK] " + nome);
+            }
+            catch (Exception e)
+            {
+                log.LogError("[PATCH ERRO] " + nome + " - " + e.Message);
+            }
+        }
+
+        private static void PatcherTentarPrefix(Harmony h, ManualLogSource log, string nome,
+            Type tipoAlvo, string metodoNome, Type tipoPatch, string prefixNome)
+        {
+            try
+            {
+                var mi = AccessTools.Method(tipoAlvo, metodoNome);
+                if (mi == null)
+                {
+                    log.LogError("[PATCH FALHOU] " + nome + " - metodo nao encontrado");
+                    return;
+                }
+                var pi = AccessTools.Method(tipoPatch, prefixNome);
+                if (pi == null)
+                {
+                    log.LogError("[PATCH FALHOU] " + nome + " - prefix nao encontrado");
+                    return;
+                }
+                h.Patch(mi, prefix: new HarmonyMethod(pi));
+                log.LogInfo("[PATCH OK] " + nome);
+            }
+            catch (Exception e)
+            {
+                log.LogError("[PATCH ERRO] " + nome + " - " + e.Message);
+            }
         }
 
         private static void PatcherTentar(Harmony h, ManualLogSource log, string nome,

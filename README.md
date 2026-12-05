@@ -12,7 +12,10 @@ Compativel com a versao **v0.53** do jogo.
 - Pontos cardeais N / S / O / L nos cantos do mapa.
 - Mapa abre sozinho ao entrar no mundo.
 - Coordenadas alinhadas (andar muda so um eixo, sem a rotacao de 45 do jogo).
-- Chat acessivel: fundo sempre legivel, scroll suave (mesmo com o chat fechado) e bolinha amarela piscando quando chega mensagem nova enquanto voce le mensagens antigas.
+- Chat acessivel: fundo sempre legivel, scroll suave (5.0, mesmo com o chat fechado) e bolinha amarela piscando quando chega mensagem nova enquanto voce le mensagens antigas.
+- Atalhos de chat por simbolo: `! Nome ` (privado), `@ ` (grupo), `$ ` (global). Os comandos `/w`, `/pm` e `/whisper` tambem viram `! Nome `.
+- O simbolo do canal fica salvo no campo ao reabrir o chat, e o cursor ja vem no fim.
+- Caixinha de contatos no privado, abaixo do chat: scroll do mouse troca o destinatario (amarelo), 5 nomes por coluna e quem fica offline aparece em cinza escuro.
 
 ## Instalar (facil)
 Baixe o **Instalar Pack do Tio.exe** na aba **Releases** (aqui na direita / na pagina de releases).

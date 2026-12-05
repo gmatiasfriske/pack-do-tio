@@ -163,9 +163,14 @@ if($uni -match 'PackZoomText'){"codigo novo OK"}
 
 ---
 
-## MODULO CHAT (acessibilidade) - IMPLEMENTADO (v0.53) ✅
+## MODULO CHAT (acessibilidade) - IMPLEMENTADO E APROVADO (v0.53) ✅
 
-Arquivo: `src/ChatModule.cs`. Registrado no `PackDoTioPlugin.cs` com `PatcherTentar(h, ..., "JadeClientUI.LateUpdate", ...)`.
+Arquivos:
+- `src/ChatModule.cs` — painel/fundo/scroll/bolinha/cursor.
+- `src/ChatShortcutsModule.cs` — atalhos por símbolo, comandos nativos, canais, `BeginWhisper`, remoção de contato inválido.
+- `src/WhisperContactsModule.cs` — caixinha de contatos do privado.
+
+Registro no `PackDoTioPlugin.cs` com `PatcherTentar*` (individual, com `try/catch`, nunca `PatchAll`).
 
 ### Classes REA (v0.53)
 - **JadeClientUI** (type 6025, 100 metodos) - controla o PAINEL do chat.
@@ -173,26 +178,66 @@ Arquivo: `src/ChatModule.cs`. Registrado no `PackDoTioPlugin.cs` com `PatcherTen
     - `chatScroll` = **0x240 (576)** → UnityEngine.UI.ScrollRect
     - `chatBackground` = **0x230 (560)** → UnityEngine.UI.Image
     - `chatLog` = **0x228 (552)** → CanvasGroup
-    - `chat` = PlayerChat
-  - Metodos: `UpdateChat(bool)`, `Update`, `LateUpdate`, `OpenChat`, `CloseChat`, `DismissChatOutside`, `EditChat`, `HandleChatEnter`, `OnChatInputUpdated`.
-- **PlayerChat** (type 6161, 55 metodos) - logica do BALAO acima da cabeca (NAO eh o painel).
-  - `PlayerChat.Update` @ 0x1805ee1a0: campo 0xd0 = bubbleExpiresAt; HideBubble @ 0x1805eb220 quando expira.
+    - `chatInput` → TMPro.TMP_InputField
+    - `chatChannel` = **0x3b0 (944)** → int (0=global, 1=grupo, 2=privado)
+    - `chat` = PlayerChat (versão das mensagens)
+  - Metodos: `UpdateChat(bool)`, `Update`, `LateUpdate`, `OpenChat`, `CloseChat`, `DismissChatOutside`, `EditChat`, `SendChat`, `BeginWhisper`, `HandleChatEnter`, `OnChatInputUpdated`.
+- **PlayerChat** (type 6161) - logica do BALAO + histórico.
+  - `AddSystemLog(string, int)` → recebe avisos do servidor ("offline or was not found").
   - Propriedade `Version` (long) usada para detectar mensagens novas.
+- **SimpleMove** (NetworkBehaviour do jogador local)
+  - `FriendsView` (array de `FriendView` com `name`/`online`) + `FriendsRevision`.
+  - Na v0.53 o `FriendsView` veio **vazio** (`rev=0`); por isso a validação real é pelo servidor.
+
+### Canais (confirmado por REA/debug)
+| Canal | Valor | Simbolo do mod | Comando do jogo |
+|---|---|---|---|
+| Global | 0 | nenhum / `$` / `#` | `@ ` |
+| Grupo | 1 | `@ ` | `= ` |
+| Privado | 2 | `! Nome ` | `/w Nome `, `/pm`, `/whisper` |
+
+### Atalhos (aprovados)
+- `! Nome msg` → `/w Nome msg` (privado)
+- `@ msg` → `= msg` (grupo) — **substitui** o `@` do professor, que era global
+- `$ msg` → `@ msg` (global)
+- `# msg` → `@ msg` (global; guilda reservada)
+- `/w`, `/pm`, `/whisper` (case-insensitive) → `! Nome ` (privado)
+- sem símbolo → global
 
 ### Descobertas importantes (erros corrigidos)
 1. **O fundo NAO some por alpha** — o `CloseChat` chama `UnityEngine.Behaviour::set_enabled(false)` (0x1821ce2a0) no `chatBackground` (Image @ 0x230). Mudar `color.a` NAO adianta se o Image estiver `enabled=false`. **Solucao:** no LateUpdate, forcar `img.enabled = true` + `go.SetActive(true)`.
-2. **`UpdateChat` so roda com chat aberto** — por isso o patch tem que ser no **`LateUpdate`** (roda todo frame, mesmo com chat fechado). O `LateUpdate` eh a "ultima palavra do frame" (sobrescreve qualquer hide do jogo).
-3. **ScrollRect.scrollSensitivity**: valor **maior = mais rapido** (contraintuitivo). Testes: 0.15 lento demais, 0.5 lento, 1.2 melhor, **2.0 = ideal** (usuario aprovou).
-4. **Indicador de mensagem nova**: bolinha amarela piscando no canto do chatBackground. Só acende quando: (a) `chat.Version` mudou E (b) `scrollRect.normalizedPosition.y > 0.01` (usuario rolado pra cima, longe das recentes). Apaga automaticamente quando o usuario chega no fim (`normalizedPosition.y <= 0.01`). Enter/Pesquisa descem pro fim e apagam (comportamento original mantido).
-5. **chatLog (CanvasGroup)**: forcar `alpha >= 0.85`, `enabled=true`, `blocksRaycasts=true` pra legibilidade.
-6. **`Native.Offset(type, "campo")`** usa `il2cpp_class_get_field_from_name + il2cpp_field_get_offset` em runtime — NAO precisa de offset fixo por versao (ao contrario dos offsets hardcoded do minimapa).
+2. **`UpdateChat` so roda com chat aberto** — por isso o patch tem que ser no **`LateUpdate`** (roda todo frame, mesmo com chat fechado). O `LateUpdate` eh a "ultima palavra do frame".
+3. **ScrollRect.scrollSensitivity**: valor **maior = mais rapido**. Histórico: 0.5 lento, 1.2 melhor, 2.0 ideal na época, depois **5.0 (aprovado no final)**.
+4. **Indicador de mensagem nova**: bolinha amarela piscando no canto do chatBackground. Só acende quando: (a) `chat.Version` mudou E (b) `scrollRect.normalizedPosition.y > 0.01` (usuario rolado pra cima). Apaga quando chega no fim.
+5. **chatLog (CanvasGroup)**: forcar `alpha >= 0.85`, `enabled=true`, `blocksRaycasts=true`.
+6. **`Native.Offset(type, "campo")`** usa `il2cpp_class_get_field_from_name + il2cpp_field_get_offset` em runtime.
 
-> NOTA (dev crash): a pasta dev tinha sido sincronizada de uma build antiga (game-282a) incompativel -> o jogo abria e saia na hora (parecia crash do mod, mas era a build). Solucao: ressincronizar a dev SEMPRE da build OFICIAL que abre (game-9fd0c7ad), copiando exe/dlls/_Data por cima e preservando BepInEx/dotnet/doorstop. O ChatModule NAO era o vilao.
+### Cursor e persistência (aprovado)
+- `ChatModule.CursorPatch` em `OpenChat` (Prefix + Postfix):
+  - Prefix restaura `ultimoCanal` em `0x3b0` **antes** do jogo criar o draft.
+  - Postfix converte o draft (`/w Nome ` → `! Nome `, `= ` → `@ `, `@ ` → vazio), coloca `@ `/`! Nome ` se o campo estiver vazio e põe o caret **no fim**.
+- `EditChat` Prefix/Postfix traduz e força o canal (grupo/privado/global).
+- `SendChat` Prefix traduz só os símbolos do mod, força o canal e registra o contato.
+- `CloseChat` Prefix salva o canal e esconde a caixinha.
+- `BeginWhisper` Postfix cobre o botão "Whisper" do painel de amigos (que não passa pelo `EditChat`).
+
+### Caixinha de contatos (aprovada)
+- Aparece **abaixo do painel do chat**, alinhada à esquerda, só com o chat aberto e no canal privado.
+- **Scroll do mouse troca o contato** (o clique fecha o chat, por isso não usamos clique).
+- 5 nomes por coluna; o 6º abre coluna ao lado (até 3 colunas / 15 nomes).
+- Coluna 80px, item 15px, fonte 11.
+- Selecionado amarelo; online branco; offline cinza escuro.
+- Lista só em memória (zera ao fechar o jogo).
+- Validação: adiciona no envio e remove quando o servidor responde "offline or was not found"/"is not online" (`PlayerChat.AddSystemLog`). Quem fica offline depois permanece em cinza.
 
 ### Pedidos do usuario atendidos
 1. ✅ Chat/fundo sempre visivel (nao some em 5s nem ao fechar).
 2. ✅ Fundo legivel com o chat fechado.
-3. ✅ Scroll funciona com chat fechado + sensibilidade ajustada (2.0).
-4. ✅ Indicador visual (bolinha amarela piscando) de mensagem nova quando rolado pra cima; apaga ao chegar nas recentes.
+3. ✅ Scroll funciona com chat fechado + sensibilidade **5.0**.
+4. ✅ Indicador visual (bolinha amarela piscando) de mensagem nova quando rolado pra cima.
+5. ✅ Cursor no fim ao abrir (`/w Nome |`).
+6. ✅ Atalhos `!`, `@`, `$`, `#` + comandos nativos.
+7. ✅ Grupo `@` persiste; global sem símbolo; privado `! Nome ` persiste.
+8. ✅ Caixinha de contatos com scroll e validação.
 
 > PENDENTE (nao pedido mais, mas anotado): aumentar a quantidade de mensagens visiveis (tamanho do chatLog / HistoryCapacity do PlayerChat). Usuario said que ficou bom com o atual.

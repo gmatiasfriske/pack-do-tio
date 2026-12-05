@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using BepInEx.Logging;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,11 +12,11 @@ namespace PackDoTio
     public static class ChatModule
     {
         private static ManualLogSource log;
-        private static int offScroll = -1, offBg = -1, offLog = -1, offChat = -1;
+        private static int offScroll = -1, offBg = -1, offLog = -1, offChat = -1, offInput = -1;
         private static bool init = false;
         private static int frames = 0;
-        private static UnityEngine.UI.ScrollRect srRef = null;
-        private static UnityEngine.UI.Image indBg = null;
+        private static ScrollRect srRef = null;
+        private static Image indBg = null;
         private static long verSalva = -1;
         private static bool temNova = false;
 
@@ -50,17 +51,9 @@ namespace PackDoTio
                         offBg = Native.Offset(typeof(JadeClientUI), "chatBackground");
                         offLog = Native.Offset(typeof(JadeClientUI), "chatLog");
                         offChat = Native.Offset(typeof(JadeClientUI), "chat");
-                        Dbg("offsets scroll=" + offScroll + " bg=" + offBg + " log=" + offLog + " chat=" + offChat);
+                        offInput = Native.Offset(typeof(JadeClientUI), "chatInput");
+                        Dbg("offsets scroll=" + offScroll + " bg=" + offBg + " log=" + offLog + " chat=" + offChat + " input=" + offInput);
                         init = true;
-                    }
-
-                    // diagnostico: tipos reais dos campos (a cada 300 frames)
-                    if (frames % 300 == 1)
-                    {
-                        Dbg("TIPOS:");
-                        Tipar("chatScroll", __instance, offScroll);
-                        Tipar("chatBackground", __instance, offBg);
-                        Tipar("chatLog", __instance, offLog);
                     }
 
                     // 2) fundo legivel SEMPRE (todo frame) - varios tipos possiveis
@@ -73,32 +66,29 @@ namespace PackDoTio
                                 .Get<Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase>(bp);
                             if (ob != null)
                             {
-                                var img = ob as UnityEngine.UI.Image;
-                                if (img == null) { try { img = ob.Cast<UnityEngine.UI.Image>(); } catch { } }
+                                var img = ob as Image;
+                                if (img == null) { try { img = ob.Cast<Image>(); } catch { } }
                                 if (img != null)
                                 {
-                                    // O jogo desliga o Image (Behaviour.enabled=false) ao fechar.
-                                    // So mudar color.a NAO adianta - precisa religar o componente.
                                     if (!img.enabled) img.enabled = true;
                                     var go = img.gameObject;
                                     if (go != null && !go.activeSelf) go.SetActive(true);
                                     var c = img.color;
                                     if (c.a < 0.8f) { c.a = 0.85f; img.color = c; }
 
-                                    // INDICADOR de mensagem nova (brilho no canto do chat)
                                     if (indBg == null)
                                     {
                                         try
                                         {
                                             var indGo = new GameObject("PackChatNew");
                                             indGo.transform.SetParent(img.transform, false);
-                                            indBg = indGo.AddComponent<UnityEngine.UI.Image>();
+                                            indBg = indGo.AddComponent<Image>();
                                             indBg.color = new Color(1f, 0.85f, 0f, 0.9f);
                                             indBg.raycastTarget = false;
                                             indBg.rectTransform.sizeDelta = new Vector2(14f, 14f);
                                             indBg.rectTransform.anchoredPosition = new Vector2(
                                                 img.rectTransform.rect.width / 2f - 12f,
-                                                img.rectTransform.rect.height / 2f - 12f);
+                                                -img.rectTransform.rect.height / 2f + 12f);
                                             indBg.gameObject.SetActive(false);
                                         }
                                         catch { }
@@ -106,7 +96,6 @@ namespace PackDoTio
                                 }
                                 else
                                 {
-                                    // pode ser GameObject ou CanvasGroup
                                     try
                                     {
                                         var go = ob.Cast<GameObject>();
@@ -124,7 +113,7 @@ namespace PackDoTio
                         }
                     }
 
-                    // chatLog (CanvasGroup) - manter visivel tambem
+                    // chatLog (CanvasGroup) - manter visivel
                     if (offLog >= 0)
                     {
                         IntPtr lp = Native.ReadRef(__instance.Pointer, offLog);
@@ -160,20 +149,31 @@ namespace PackDoTio
                                 if (sr == null) { try { sr = ob.Cast<ScrollRect>(); } catch { } }
                                 if (sr != null)
                                 {
-                                    sr.scrollSensitivity = 2.0f;
+                                    sr.scrollSensitivity = 5.0f;
                                     srRef = sr;
                                     Dbg("scrollSensitivity=2.0 aplicado");
                                 }
-
-                                // INDICADOR: detectar mensagem nova pelo ScrollRect
-                                // (quando o usuario esta rolado para cima, normalizedPosition.y < 1)
-                                if (frames < 5)
-                                    Dbg("scrollRect type ok, normalized=" + sr.normalizedPosition);
                             }
                         }
                     }
 
-                    // VERSAO do chat: compara chat.Version para detectar mensagem nova
+                    WhisperContactsModule.Tick(__instance);
+
+                    // foco no campo de texto
+                    if (offInput >= 0)
+                    {
+                        IntPtr p = Native.ReadRef(__instance.Pointer, offInput);
+                        if (p != IntPtr.Zero)
+                        {
+                            var ob = Il2CppInterop.Runtime.Runtime.Il2CppObjectPool
+                                .Get<Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase>(p);
+                            var inp = ob as TMP_InputField;
+                            if (inp == null && ob != null) { try { inp = ob.Cast<TMP_InputField>(); } catch { } }
+                            if (inp != null && !inp.isFocused) { try { inp.ActivateInputField(); } catch { } }
+                        }
+                    }
+
+                    // VERSAO do chat: detectar mensagem nova
                     if (offChat >= 0)
                     {
                         IntPtr cp = Native.ReadRef(__instance.Pointer, offChat);
@@ -192,7 +192,6 @@ namespace PackDoTio
                                     if (v != verSalva)
                                     {
                                         verSalva = v;
-                                        // so acende se o usuario estiver rolado para cima (longe das recentes)
                                         if (srRef == null || srRef.normalizedPosition.y > 0.01f)
                                             temNova = true;
                                     }
@@ -201,11 +200,9 @@ namespace PackDoTio
                         }
                     }
 
-                    // se o usuario chegou nas mensagens recentes (scroll no fim), apaga o aviso
                     if (temNova && srRef != null && srRef.normalizedPosition.y <= 0.01f)
                         temNova = false;
 
-                    // piscar o indicador (alpha oscilando) se tiver mensagem nova
                     if (indBg != null)
                     {
                         if (temNova)
@@ -220,7 +217,52 @@ namespace PackDoTio
                 }
                 catch (Exception e)
                 {
-                    if (frames % 300 == 0) Dbg("ERRO: " + e.Message);
+                    if (frames % 300 == 1) Dbg("ERRO: " + e.Message);
+                }
+            }
+
+            // Cursor: ao abrir o chat, colar no FIM do texto (depois do prefixo)
+            [HarmonyPatch(typeof(JadeClientUI), "OpenChat")]
+            public static class CursorPatch
+            {
+                // Prefix: restaurar canal persistente ANTES do jogo criar o draft
+                static void Prefix(JadeClientUI __instance)
+                {
+                    try
+                    {
+                        if (ChatShortcutsModule.CanalPersistente >= 0)
+                            Native.WriteInt(__instance.Pointer, 0x3b0, ChatShortcutsModule.CanalPersistente);
+                    }
+                    catch { }
+                }
+
+                static void Postfix(JadeClientUI __instance)
+                {
+                    try
+                    {
+                        int off = Native.Offset(typeof(JadeClientUI), "chatInput");
+                        if (off < 0) return;
+                        IntPtr p = Native.ReadRef(__instance.Pointer, off);
+                        if (p == IntPtr.Zero) return;
+                        var ob = Il2CppInterop.Runtime.Runtime.Il2CppObjectPool
+                            .Get<Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase>(p);
+                        if (ob == null) return;
+                        var input = ob as TMP_InputField;
+                        if (input == null) { try { input = ob.Cast<TMP_InputField>(); } catch { } }
+                        if (input == null) return;
+
+                        string txt = input.text ?? "";
+                        int canal = Native.ReadInt(__instance.Pointer, 0x3b0);
+                        string novo = ChatShortcutsModule.PrepararTextoAoAbrir(txt, canal);
+
+                        if (!input.isFocused) input.ActivateInputField();
+                        if (novo != txt) ChatShortcutsModule.SetSemEvento(input, novo);
+                        input.caretPosition = novo.Length;
+                        input.MoveTextEnd(false);
+                        WhisperContactsModule.ChatAberto(true);
+                        Dbg("Cursor: '" + novo + "' caret=" + input.caretPosition + " canal=" + canal);
+                    }
+                    catch { }
                 }
             }
 
@@ -241,17 +283,8 @@ namespace PackDoTio
                     var ob = Il2CppInterop.Runtime.Runtime.Il2CppObjectPool
                         .Get<Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase>(p);
                     Dbg("  " + nome + " tipo=" + (ob == null ? "null" : ob.GetType().FullName));
-
-                    bool img = false, go = false, cg = false;
-                    if (ob != null)
-                    {
-                        try { img = ob.Cast<UnityEngine.UI.Image>() != null; } catch { }
-                        try { go = ob.Cast<GameObject>() != null; } catch { }
-                        try { cg = ob.Cast<CanvasGroup>() != null; } catch { }
-                    }
-                    Dbg("     Image=" + img + " GameObject=" + go + " CanvasGroup=" + cg);
                 }
-                catch (Exception e) { Dbg("  " + nome + " ERRO: " + e.Message); }
+                catch { }
             }
         }
     }

@@ -17,7 +17,7 @@ namespace PackDoTio
         private const string ZOOM_FILE = @"G:\JADE\mods\pack-do-tio\zoom.txt";
         private const string CONFIG_FILE = @"G:\JADE\mods\pack-do-tio\config.json";
 
-        private static void Dbg(string msg)
+        internal static void Dbg(string msg)
         {
             try { log?.LogInfo("[PackDoTio] " + msg); } catch { }
             try { UnityEngine.Debug.Log("[PackDoTio] " + msg); } catch { }
@@ -373,22 +373,24 @@ namespace PackDoTio
                             var baseObj = Il2CppInterop.Runtime.Runtime.Il2CppObjectPool
                                 .Get<Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase>(viewPtr);
                             RawImage view = baseObj == null ? null : baseObj.Cast<RawImage>();
-                            if (view != null)
+                            if (view != null && view.rectTransform != null)
                             {
-                                Vector3 viewPos = view.transform.position;
-                                float cx = viewPos.x;
-                                float cy = viewPos.y;
-                                sobre = mp.x >= cx - 160 && mp.x <= cx + 160 &&
-                                        mp.y >= cy - 160 && mp.y <= cy + 160;
+                                // Mouse.position = pixels da TELA; transform.position = coordenadas do CANVAS.
+                                // Converter o centro do mapa para coordenadas de tela.
+                                Vector2 tela = RectTransformUtility.WorldToScreenPoint(null, view.transform.position);
+                                // tamanho real em pixels da tela (rect local * escala do canvas)
+                                Vector3 s = view.rectTransform.lossyScale;
+                                Rect r = view.rectTransform.rect;
+                                float hw = r.width * Mathf.Abs(s.x) / 2f;
+                                float hh = r.height * Mathf.Abs(s.y) / 2f;
+                                if (hw < 1f) hw = 150f;
+                                if (hh < 1f) hh = 150f;
+                                sobre = mp.x >= tela.x - hw && mp.x <= tela.x + hw &&
+                                        mp.y >= tela.y - hh && mp.y <= tela.y + hh;
                             }
                         }
                     }
-                    if (!sobre)
-                    {
-                        float sw = Screen.width;
-                        sobre = mp.x <= 320 && mp.y >= sh - 320;
-                    }
-
+                    // SEM fallback: so da zoom se o cursor estiver REALMENTE sobre o minimapa
                     if (!sobre) return;
 
                     IntPtr p = __instance.Pointer + offVisible;
