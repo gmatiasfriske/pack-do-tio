@@ -12,6 +12,7 @@ Compativel com a versao **v0.53** do jogo.
 - Pontos cardeais N / S / O / L nos cantos do mapa.
 - Mapa abre sozinho ao entrar no mundo.
 - Coordenadas alinhadas (andar muda so um eixo, sem a rotacao de 45 do jogo).
+- Chat acessivel: fundo sempre legivel, scroll suave (mesmo com o chat fechado) e bolinha amarela piscando quando chega mensagem nova enquanto voce le mensagens antigas.
 
 ## Instalar (facil)
 Baixe o **Instalar Pack do Tio.exe** na aba **Releases** (aqui na direita / na pagina de releases).

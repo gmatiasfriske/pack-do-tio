@@ -1,7 +1,7 @@
 ﻿# Pack do Tio — Documentação de Desenvolvimento
 
 Registro de erros, soluções e descobertas. Serve de base para criar novos mods.
-Última atualização: v0.51 do jogo.
+Última atualização: v0.53 do jogo. Pack publicado no GitHub (gmatiasfriske/pack-do-tio).
 
 ---
 
@@ -160,3 +160,39 @@ if($uni -match 'PackZoomText'){"codigo novo OK"}
 
 ## 7. Checklist para criar um novo mod
 
+
+---
+
+## MODULO CHAT (acessibilidade) - IMPLEMENTADO (v0.53) ✅
+
+Arquivo: `src/ChatModule.cs`. Registrado no `PackDoTioPlugin.cs` com `PatcherTentar(h, ..., "JadeClientUI.LateUpdate", ...)`.
+
+### Classes REA (v0.53)
+- **JadeClientUI** (type 6025, 100 metodos) - controla o PAINEL do chat.
+  - Campos (offsets descobertos em runtime via `Native.Offset`):
+    - `chatScroll` = **0x240 (576)** → UnityEngine.UI.ScrollRect
+    - `chatBackground` = **0x230 (560)** → UnityEngine.UI.Image
+    - `chatLog` = **0x228 (552)** → CanvasGroup
+    - `chat` = PlayerChat
+  - Metodos: `UpdateChat(bool)`, `Update`, `LateUpdate`, `OpenChat`, `CloseChat`, `DismissChatOutside`, `EditChat`, `HandleChatEnter`, `OnChatInputUpdated`.
+- **PlayerChat** (type 6161, 55 metodos) - logica do BALAO acima da cabeca (NAO eh o painel).
+  - `PlayerChat.Update` @ 0x1805ee1a0: campo 0xd0 = bubbleExpiresAt; HideBubble @ 0x1805eb220 quando expira.
+  - Propriedade `Version` (long) usada para detectar mensagens novas.
+
+### Descobertas importantes (erros corrigidos)
+1. **O fundo NAO some por alpha** — o `CloseChat` chama `UnityEngine.Behaviour::set_enabled(false)` (0x1821ce2a0) no `chatBackground` (Image @ 0x230). Mudar `color.a` NAO adianta se o Image estiver `enabled=false`. **Solucao:** no LateUpdate, forcar `img.enabled = true` + `go.SetActive(true)`.
+2. **`UpdateChat` so roda com chat aberto** — por isso o patch tem que ser no **`LateUpdate`** (roda todo frame, mesmo com chat fechado). O `LateUpdate` eh a "ultima palavra do frame" (sobrescreve qualquer hide do jogo).
+3. **ScrollRect.scrollSensitivity**: valor **maior = mais rapido** (contraintuitivo). Testes: 0.15 lento demais, 0.5 lento, 1.2 melhor, **2.0 = ideal** (usuario aprovou).
+4. **Indicador de mensagem nova**: bolinha amarela piscando no canto do chatBackground. Só acende quando: (a) `chat.Version` mudou E (b) `scrollRect.normalizedPosition.y > 0.01` (usuario rolado pra cima, longe das recentes). Apaga automaticamente quando o usuario chega no fim (`normalizedPosition.y <= 0.01`). Enter/Pesquisa descem pro fim e apagam (comportamento original mantido).
+5. **chatLog (CanvasGroup)**: forcar `alpha >= 0.85`, `enabled=true`, `blocksRaycasts=true` pra legibilidade.
+6. **`Native.Offset(type, "campo")`** usa `il2cpp_class_get_field_from_name + il2cpp_field_get_offset` em runtime — NAO precisa de offset fixo por versao (ao contrario dos offsets hardcoded do minimapa).
+
+> NOTA (dev crash): a pasta dev tinha sido sincronizada de uma build antiga (game-282a) incompativel -> o jogo abria e saia na hora (parecia crash do mod, mas era a build). Solucao: ressincronizar a dev SEMPRE da build OFICIAL que abre (game-9fd0c7ad), copiando exe/dlls/_Data por cima e preservando BepInEx/dotnet/doorstop. O ChatModule NAO era o vilao.
+
+### Pedidos do usuario atendidos
+1. ✅ Chat/fundo sempre visivel (nao some em 5s nem ao fechar).
+2. ✅ Fundo legivel com o chat fechado.
+3. ✅ Scroll funciona com chat fechado + sensibilidade ajustada (2.0).
+4. ✅ Indicador visual (bolinha amarela piscando) de mensagem nova quando rolado pra cima; apaga ao chegar nas recentes.
+
+> PENDENTE (nao pedido mais, mas anotado): aumentar a quantidade de mensagens visiveis (tamanho do chatLog / HistoryCapacity do PlayerChat). Usuario said que ficou bom com o atual.
