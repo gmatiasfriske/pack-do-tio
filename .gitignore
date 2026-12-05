@@ -1,0 +1,16 @@
+# Compilacao
+bin/
+obj/
+*.user
+*.suo
+
+# Logs e arquivos de debug
+debug.txt
+console.txt
+console-err.txt
+zoom.txt
+*.log
+
+# Temporarios
+*.tmp
+Thumbs.db
