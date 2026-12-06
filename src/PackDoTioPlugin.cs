@@ -9,18 +9,27 @@ using UnityEngine;
 
 namespace PackDoTio
 {
-    [BepInPlugin("com.tio.pack", "Pack do Tio", "0.1.0")]
+    [BepInPlugin("com.tio.pack", "Pack do Tio", "3.1.0")]
     public class PackDoTioPlugin : BasePlugin
     {
         public override void Load()
         {
-            Log.LogInfo("Pack do Tio v0.1.0 carregado.");
+            Log.LogInfo("Pack do Tio v3.1.0 carregado.");
+
+            // marcador de emergencia: se existir, o mod nao registra NENHUM patch
+            if (SafetyModule.EstaDesativado())
+            {
+                Log.LogWarning("Pack do Tio desativado pelo marcador pack-do-tio.disabled. Use ATIVAR MOD.bat para religar.");
+                return;
+            }
 
             MinimapZoomModule.Init(Log);
             AttributePlusTenModule.Init(Log);
             TargetHealthBarModule.Init(Log);
             InventoryOrganizerModule.Init(Log);
             ChatModule.Init(Log);
+            SafetyModule.Init(Log);
+            UpdateNoticeModule.Init(Log);
 
             var h = new Harmony("com.tio.pack");
 
@@ -32,6 +41,8 @@ namespace PackDoTio
                 typeof(MinimapZoomModule.AfterRenderPatch), "Postfix");
             PatcherTentar(h, Log, "JadeClientUI.LateUpdate", typeof(JadeClientUI), "LateUpdate",
                 typeof(ChatModule.Patch), "Postfix");
+            PatcherTentar(h, Log, "JadeClientUI.LateUpdate (coords)", typeof(JadeClientUI), "LateUpdate",
+                typeof(MinimapZoomModule.ClientLateUpdatePatch), "Postfix");
             PatcherTentarAmbos(h, Log, "JadeClientUI.OpenChat", typeof(JadeClientUI), "OpenChat",
                 typeof(ChatModule.Patch.CursorPatch), "Prefix", "Postfix");
             PatcherTentarAmbos(h, Log, "JadeClientUI.EditChat", typeof(JadeClientUI), "EditChat",

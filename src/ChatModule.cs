@@ -158,6 +158,8 @@ namespace PackDoTio
                     }
 
                     WhisperContactsModule.Tick(__instance);
+                    UpdateNoticeModule.Tick(__instance);
+                    SafetyModule.Tick(__instance);
 
                     // foco no campo de texto
                     if (offInput >= 0)

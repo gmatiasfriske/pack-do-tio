@@ -479,6 +479,20 @@ namespace PackDoTio
 
         public static JadeClientUI ObterUI() { return ui; }
 
+        // true quando o jogador local ja entrou no mundo (hudPlayer existe).
+        // usado para esconder os paineis de login.
+        public static bool EmMundo()
+        {
+            try
+            {
+                if (ui == null) return false;
+                int off = Native.Offset(typeof(JadeClientUI), "hudPlayer");
+                if (off < 0) return false;
+                return Native.ReadRef(ui.Pointer, off) != IntPtr.Zero;
+            }
+            catch { return false; }
+        }
+
         // chamado quando o usuario digita "! Nome ..." (nao adiciona ainda)
         public static void Destinatario(string nome)
         {

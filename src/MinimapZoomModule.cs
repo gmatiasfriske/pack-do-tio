@@ -15,8 +15,22 @@ namespace PackDoTio
     {
         private static ManualLogSource log;
         private const float MIN = 15f, MAX = 500f, STEP = 5f, DEFAULT = 45f;
-        private const string ZOOM_FILE = @"G:\JADE\mods\pack-do-tio\zoom.txt";
-        private const string CONFIG_FILE = @"G:\JADE\mods\pack-do-tio\config.json";
+        private static string ConfigDir()
+        {
+            try
+            {
+                string dataPath = Application.dataPath;
+                string jogo = Directory.GetParent(dataPath).FullName;
+                return Path.Combine(jogo, "BepInEx", "config", "pack-do-tio");
+            }
+            catch
+            {
+                return Path.Combine(Path.GetTempPath(), "pack-do-tio");
+            }
+        }
+
+        private static string ZoomFile => Path.Combine(ConfigDir(), "zoom.txt");
+        private static string ConfigFile => Path.Combine(ConfigDir(), "config.json");
 
         internal static void Dbg(string msg)
         {
@@ -24,7 +38,9 @@ namespace PackDoTio
             try { UnityEngine.Debug.Log("[PackDoTio] " + msg); } catch { }
             try
             {
-                using (var fs = new FileStream(@"G:\JADE\mods\pack-do-tio\debug.txt", FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
+                string dir = ConfigDir();
+                Directory.CreateDirectory(dir);
+                using (var fs = new FileStream(Path.Combine(dir, "debug.txt"), FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
                 using (var sw = new StreamWriter(fs))
                 {
                     sw.WriteLine(DateTime.Now.ToString("HH:mm:ss.fff") + " " + msg);
@@ -125,6 +141,8 @@ namespace PackDoTio
         private static bool init = false;
         private static int frames = 0;
         private static int mapaTentado = 0;
+        private static bool mapaAbertoInicial = false;
+        private static JadeMapPanel mapPanel = null;
         private static TextMeshProUGUI coordLabel = null;
         private static TextMeshProUGUI zoomLabel = null;
         private static UnityEngine.UI.Image zoomBg = null;
@@ -132,7 +150,7 @@ namespace PackDoTio
         private static UnityEngine.UI.Image[] dirBg = new UnityEngine.UI.Image[4];
         private static GameObject labelCanvas = null;
         private static readonly string[] dirTexto = { "N", "S", "O", "L" };
-        private static float currentZoom = -1f;
+        private static float currentZoom = DEFAULT;
         private static float originX = 12304f;
         private static float originZ = 8259f;
         private static float rotationDeg = 45f;
@@ -148,6 +166,7 @@ namespace PackDoTio
                 try
                 {
                     Dbg("JadeMapPanel.Awake executado");
+                    mapPanel = __instance;
                     if (!consoleAwakeFeito) { consoleAwakeFeito = true; AjustarConsole(true); }
                     if (!init)
                     {
@@ -160,8 +179,8 @@ namespace PackDoTio
 
                         try
                         {
-                            if (File.Exists(ZOOM_FILE))
-                                currentZoom = float.Parse(File.ReadAllText(ZOOM_FILE),
+                            if (File.Exists(ZoomFile))
+                                currentZoom = float.Parse(File.ReadAllText(ZoomFile),
                                     System.Globalization.CultureInfo.InvariantCulture);
                             if (currentZoom > MAX) currentZoom = MAX;
                             if (currentZoom < MIN) currentZoom = MIN;
@@ -171,7 +190,7 @@ namespace PackDoTio
 
                         try
                         {
-                            string cfg = File.ReadAllText(CONFIG_FILE);
+                            string cfg = File.ReadAllText(ConfigFile);
                             using (var doc = System.Text.Json.JsonDocument.Parse(cfg))
                             {
                                 var root = doc.RootElement;
@@ -336,15 +355,26 @@ namespace PackDoTio
 
                     if (!init) return;
 
-                    // Abrir mapa automaticamente: so quando disponivel (campo available != 0)
-                    // e tenta ate abrir (IsOpen = panel ativo).
-                    if (!__instance.IsOpen && mapaTentado < 60 && frames % 30 == 0 && offAvailable >= 0)
+                    // Abrir o mapa UMA vez ao entrar no jogo.
+                    // Depois que ele abriu (ou se o jogo ja abriu), nao reabrir
+                    // quando o jogador fechar de proposito.
+                    if (!mapaAbertoInicial && __instance.IsOpen)
+                    {
+                        mapaAbertoInicial = true;
+                        Dbg("Mapa inicial ja estava aberto");
+                    }
+                    if (!mapaAbertoInicial && !__instance.IsOpen && mapaTentado < 60 && frames % 30 == 0 && offAvailable >= 0)
                     {
                         int disponivel = Native.ReadInt(__instance.Pointer, offAvailable);
                         if (disponivel != 0)
                         {
                             mapaTentado++;
                             PlayerStartPatch.AbrirMapa(__instance);
+                            if (__instance.IsOpen)
+                            {
+                                mapaAbertoInicial = true;
+                                Dbg("Mapa aberto no inicio; nao sera reaberto");
+                            }
                         }
                     }
 
@@ -370,23 +400,28 @@ namespace PackDoTio
                         catch { }
                     }
 
-                    // Atualizar coordenadas (so quando mapa aberto E jogador no mundo)
+                    // Coordenadas: sempre visiveis quando o jogador esta no mundo.
+                    // Com o mapa aberto ficam abaixo dele; com o mapa fechado sobem
+                    // para o topo da tela. Setas e zoom so aparecem com o mapa aberto.
                     if (coordLabel != null)
                     {
                         string pos = ObterPosicao(__instance);
-                        bool mostrar = __instance.IsOpen && pos != null;
-                        if (coordLabel.gameObject.activeSelf != mostrar)
+                        bool temPos = pos != null;
+                        bool mapaAberto = __instance.IsOpen;
+
+                        if (coordLabel.gameObject.activeSelf != temPos)
                         {
-                            coordLabel.gameObject.SetActive(mostrar);
-                            foreach (var d in dirLabels) if (d != null) d.gameObject.SetActive(mostrar);
-                            foreach (var b in dirBg) if (b != null) b.gameObject.SetActive(mostrar);
-                            if (zoomBg != null) zoomBg.gameObject.SetActive(mostrar);
+                            coordLabel.gameObject.SetActive(temPos);
                         }
-                        if (mostrar)
+                        foreach (var d in dirLabels) if (d != null && d.gameObject.activeSelf != mapaAberto) d.gameObject.SetActive(mapaAberto);
+                        foreach (var b in dirBg) if (b != null && b.gameObject.activeSelf != mapaAberto) b.gameObject.SetActive(mapaAberto);
+                        if (zoomBg != null && zoomBg.gameObject.activeSelf != mapaAberto) zoomBg.gameObject.SetActive(mapaAberto);
+
+                        if (temPos)
                         {
                             if (coordLabel.text != pos)
                                 coordLabel.text = pos;
-                            AtualizacoPosicao(__instance);
+                            AtualizacoPosicao(__instance, mapaAberto);
                         }
                     }
 
@@ -432,7 +467,7 @@ namespace PackDoTio
                     float atual = currentZoom >= 0 ? currentZoom : Native.ReadFloat(p, 0);
                     float novo = Mathf.Clamp(atual + (scroll > 0 ? -STEP : STEP), MIN, MAX);
                     currentZoom = novo;
-                    try { File.WriteAllText(ZOOM_FILE, novo.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+                    try { File.WriteAllText(ZoomFile, novo.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
                     catch { }
                     Native.WriteFloat(p, 0, novo);
                     if (frames % 100 == 0) Dbg("zoom: " + atual.ToString("F2") + " -> " + novo.ToString("F2"));
@@ -443,7 +478,7 @@ namespace PackDoTio
                 }
             }
 
-            private static string ObterPosicao(JadeMapPanel painel)
+            internal static string ObterPosicao(JadeMapPanel painel)
             {
                 try
                 {
@@ -491,12 +526,33 @@ namespace PackDoTio
 
             private static RectTransform markerParent = null;
 
-            private static void AtualizacoPosicao(JadeMapPanel painel)
+            private static void AtualizacoPosicao(JadeMapPanel painel, bool mapaAberto)
             {
                 try
                 {
+                    if (!mapaAberto)
+                    {
+                        if (coordLabel.rectTransform != null)
+                        {
+                            coordLabel.rectTransform.anchorMin = new Vector2(0f, 1f);
+                            coordLabel.rectTransform.anchorMax = new Vector2(0f, 1f);
+                            coordLabel.rectTransform.pivot = new Vector2(0f, 1f);
+                            coordLabel.alignment = TextAlignmentOptions.TopLeft;
+                            coordLabel.rectTransform.anchoredPosition = new Vector2(3f, -3f);
+                            coordLabel.gameObject.SetActive(true);
+                            coordLabel.canvasRenderer.cull = false;
+                        }
+                        return;
+                    }
+
+                    if (coordLabel.rectTransform == null) return;
+                    coordLabel.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                    coordLabel.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                    coordLabel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    coordLabel.alignment = TextAlignmentOptions.Center;
+
                     Vector3 vp = ViewPos(painel);
-                    if (vp == Vector3.zero || coordLabel.rectTransform == null) return;
+                    if (vp == Vector3.zero) return;
 
                     // Posicionar o texto da coordenada abaixo do mapa
                     Vector2 centro = new Vector2(vp.x - Screen.width / 2f,
@@ -606,6 +662,54 @@ namespace PackDoTio
                     return new Vector2(w / 2f, h / 2f);
                 }
                 catch { return new Vector2(150f, 150f); }
+            }
+        }
+
+        // ==================== PATCH JADECLIENTUI.LATEUPDATE (COORDS COM MAPA FECHADO) ====================
+        [HarmonyPatch(typeof(JadeClientUI), "LateUpdate")]
+        public static class ClientLateUpdatePatch
+        {
+            static void Postfix()
+            {
+                try
+                {
+                    if (mapPanel == null || coordLabel == null)
+                    {
+                        return;
+                    }
+                    if (mapPanel.IsOpen)
+                    {
+                        return;
+                    }
+
+                    string pos = MapUpdatePatch.ObterPosicao(mapPanel);
+                    bool temPos = pos != null;
+                    if (coordLabel.gameObject.activeSelf != temPos)
+                    {
+                        coordLabel.gameObject.SetActive(temPos);
+                    }
+                    foreach (var d in dirLabels) if (d != null && d.gameObject.activeSelf) d.gameObject.SetActive(false);
+                    foreach (var b in dirBg) if (b != null && b.gameObject.activeSelf) b.gameObject.SetActive(false);
+                    if (zoomBg != null && zoomBg.gameObject.activeSelf) zoomBg.gameObject.SetActive(false);
+
+                    if (temPos)
+                    {
+                        if (coordLabel.text != pos)
+                        {
+                            coordLabel.text = pos;
+                        }
+                        if (coordLabel.rectTransform != null)
+                        {
+                            coordLabel.rectTransform.anchorMin = new Vector2(0f, 1f);
+                            coordLabel.rectTransform.anchorMax = new Vector2(0f, 1f);
+                            coordLabel.rectTransform.pivot = new Vector2(0f, 1f);
+                            coordLabel.alignment = TextAlignmentOptions.TopLeft;
+                            coordLabel.rectTransform.anchoredPosition = new Vector2(3f, -3f);
+                        }
+                        coordLabel.canvasRenderer.cull = false;
+                    }
+                }
+                catch { }
             }
         }
 
