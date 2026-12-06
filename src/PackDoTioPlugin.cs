@@ -9,12 +9,12 @@ using UnityEngine;
 
 namespace PackDoTio
 {
-    [BepInPlugin("com.tio.pack", "Pack do Tio", "3.1.0")]
+    [BepInPlugin("com.tio.pack", "Pack do Tio", "3.2.0")]
     public class PackDoTioPlugin : BasePlugin
     {
         public override void Load()
         {
-            Log.LogInfo("Pack do Tio v3.1.0 carregado.");
+            Log.LogInfo("Pack do Tio v3.2.0 carregado.");
 
             // marcador de emergencia: se existir, o mod nao registra NENHUM patch
             if (SafetyModule.EstaDesativado())

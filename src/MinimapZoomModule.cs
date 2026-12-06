@@ -482,8 +482,25 @@ namespace PackDoTio
             {
                 try
                 {
-                    // A camera principal do jogo (Camera.main) SEMPRE segue o jogador local.
-                    // A posicao x/z dela = posicao do SEU personagem (nao de outros players).
+                    // So mostra coordenadas quando o personagem local existe no mundo.
+                    // No login/selecao de personagem nao existe SimpleMove local.
+                    SimpleMove local = null;
+                    var players = UnityEngine.Resources.FindObjectsOfTypeAll<SimpleMove>();
+                    if (players != null)
+                    {
+                        for (int i = 0; i < players.Length; i++)
+                        {
+                            if (players[i] != null && players[i].isLocalPlayer)
+                            {
+                                local = players[i];
+                                break;
+                            }
+                        }
+                    }
+                    if (local == null) return null;
+
+                    // A camera principal segue o jogador local; usar a posicao dela
+                    // mantem a calibragem de origem/rotacao que ja existia.
                     var cam = UnityEngine.Camera.main;
                     Vector3 p;
                     if (cam != null)
@@ -492,19 +509,9 @@ namespace PackDoTio
                     }
                     else
                     {
-                        // Fallback: SimpleMove nao-nulo mais proximo do centro do mapa
-                        var players = UnityEngine.Resources.FindObjectsOfTypeAll<SimpleMove>();
-                        if (players == null || players.Length == 0) return null;
-                        p = Vector3.zero;
-                        bool achou = false;
-                        for (int i = 0; i < players.Length; i++)
-                        {
-                            var tr = players[i].transform;
-                            if (tr == null) continue;
-                            Vector3 pp = tr.position;
-                            if (pp.x != 0f || pp.z != 0f) { p = pp; achou = true; break; }
-                        }
-                        if (!achou) return null;
+                        var tr = local.transform;
+                        if (tr == null) return null;
+                        p = tr.position;
                     }
                     // Des-rotacionar o mapa (girado 45°): aplicar rotacao inversa
                     // para que andar num eixo mude apenas um eixo exibido.

@@ -38,7 +38,7 @@ if ($ok) {
             if (Test-Path $cfgSrc) { Copy-Item $cfgSrc (Join-Path $cfgDir "config.json") -Force }
             $zoomSrc = Join-Path $PSScriptRoot "zoom.txt"
             if (Test-Path $zoomSrc) { Copy-Item $zoomSrc (Join-Path $cfgDir "zoom.txt") -Force }
-            $versao = "3.1"
+            $versao = "3.2"
             $fv = (Get-Item $dll).VersionInfo.FileVersion
             if ($fv) {
                 $partes = $fv.Split('.')
