@@ -20,7 +20,7 @@ namespace PackDoTio
     // - nao envia nada para o servidor do jogo
     public static class UpdateNoticeModule
     {
-        public const string VERSAO_MOD = "3.0";
+        public const string VERSAO_MOD = "3.3";
         private const string API = "https://api.github.com/repos/gmatiasfriske/pack-do-tio/releases/latest";
         private const string LINK = "https://github.com/gmatiasfriske/pack-do-tio/releases/latest";
         private const string CACHE_NOME = "pack-do-tio-update.txt";
